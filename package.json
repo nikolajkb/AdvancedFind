@@ -1,0 +1,60 @@
+{
+  "name": "pptb-advanced-find",
+  "version": "0.1.0",
+  "displayName": "Advanced Find",
+  "description": "Build, run, save and export Dataverse queries with a modern Advanced Find experience: nested AND/OR filters, related-table conditions, column picker, sortable results, FetchXML round-tripping and personal views.",
+  "main": "index.html",
+  "icon": "icon.svg",
+  "license": "MIT",
+  "contributors": [
+    {
+      "name": "TODO: your name"
+    }
+  ],
+  "configurations": {
+    "repository": "https://github.com/TODO/pptb-advanced-find",
+    "readmeUrl": "https://raw.githubusercontent.com/TODO/pptb-advanced-find/main/README.md"
+  },
+  "features": {
+    "connections": 1
+  },
+  "keywords": [
+    "pptb",
+    "power-platform",
+    "dataverse",
+    "dynamics-365",
+    "advanced-find",
+    "fetchxml",
+    "query"
+  ],
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.mts",
+    "test:watch": "vitest --config vitest.config.mts",
+    "test:coverage": "vitest run --config vitest.config.mts --coverage",
+    "check": "npm run typecheck && npm test && npm run validate",
+    "validate": "pptb-validate --skip-url-checks"
+  },
+  "dependencies": {
+    "@fluentui/react-components": "^9.75.3",
+    "@fluentui/react-icons": "^2.0.348",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@pptb/types": "^1.2.8",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^26.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
