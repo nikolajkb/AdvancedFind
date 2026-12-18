@@ -120,3 +120,15 @@ export function updateNode(root: GroupNode, id: string, fn: (n: FilterChild) => 
 export function countConditions(g: GroupNode): number {
     return g.children.reduce((n, c) => n + (c.kind === "condition" ? 1 : c.kind === "group" ? countConditions(c) : 1 + countConditions(c.filter)), 0);
 }
+
+/** All table names referenced by related-table filters (to preload their metadata). */
+export function linkedEntities(g: GroupNode, out: string[] = []): string[] {
+    for (const c of g.children) {
+        if (c.kind === "group") linkedEntities(c, out);
+        else if (c.kind === "link") {
+            out.push(c.entity);
+            linkedEntities(c.filter, out);
+        }
+    }
+    return out;
+}

@@ -35,7 +35,6 @@ import {
     tokens,
     Toolbar,
     ToolbarButton,
-    ToolbarDivider,
     Tooltip,
 } from "@fluentui/react-components";
 import {
@@ -46,7 +45,6 @@ import {
     ChevronRightRegular,
     CopyRegular,
     DocumentTableRegular,
-    EyeRegular,
     FilterRegular,
     NumberSymbolRegular,
     OpenRegular,
@@ -68,7 +66,7 @@ import { SortBy } from "./components/SortBy";
 import { AppContext, type AppCtx } from "./context";
 import { buildFetchXml, buildFilterXml } from "./fetchxml/build";
 import { withConditionColumns } from "./fetchxml/autoColumns";
-import { countConditions, emptyQuery, newId, type ColumnDef, type GroupNode, type LinkNode, type QueryModel } from "./fetchxml/model";
+import { countConditions, emptyQuery, linkedEntities, newId, type ColumnDef, type GroupNode, type LinkNode, type QueryModel } from "./fetchxml/model";
 import { parseFetchXml } from "./fetchxml/parse";
 import { useDebounced, useEntities, useEntityDetails, useManyDetails } from "./hooks";
 import {
@@ -88,7 +86,6 @@ import {
     tb,
 } from "./services/dataverse";
 import type { ConnectionInfo, EntityDetails, SavedView } from "./services/types";
-import { describeQuery, linkedEntities } from "./summary";
 import { demoQuery } from "./mock/demo";
 
 const useStyles = makeStyles({
@@ -110,12 +107,14 @@ const useStyles = makeStyles({
     splitter: { width: "5px", cursor: "col-resize", flexShrink: 0, ":hover": { backgroundColor: tokens.colorBrandStroke2 } },
     right: { flex: 1, display: "flex", flexDirection: "column", minWidth: 0 },
     resultsBar: { display: "flex", alignItems: "center", gap: "6px", padding: "2px 8px", borderBottom: `1px solid ${tokens.colorNeutralStroke2}`, flexWrap: "wrap" },
-    summary: { padding: "4px 8px 2px", color: tokens.colorNeutralForeground2 },
     footer: { display: "flex", alignItems: "center", gap: "6px", padding: "2px 8px", borderTop: `1px solid ${tokens.colorNeutralStroke2}`, flexWrap: "wrap" },
     muted: { color: tokens.colorNeutralForeground3 },
     center: { flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "12px", padding: "24px", textAlign: "center" },
     pageSize: { minWidth: "unset", width: "90px" },
-    top: { width: "96px", marginInline: "2px" },
+    top: { width: "96px" },
+    optionsDivider: { margin: "12px 0 8px" },
+    options: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" },
+    option: { alignItems: "center", gridTemplateColumns: "auto 1fr", columnGap: "6px", "& > label": { paddingTop: 0, paddingBottom: 0 } },
     nowrap: { whiteSpace: "nowrap" },
     stale: { color: tokens.colorPaletteMarigoldForeground2 },
     env: { maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
@@ -248,7 +247,6 @@ export function App() {
 
     const generatedXml = useMemo(() => buildFetchXml(query), [query]);
     const stale = !!results && !results.raw && lastRunXml !== "" && lastRunXml !== generatedXml;
-    const summary = useMemo(() => (query.entity ? describeQuery(query, allDetails, entityByName) : ""), [query, allDetails, entityByName]);
 
     const entityItems = useMemo<ComboItem[]>(() => {
         const list = (entities.data ?? []).filter((e) => showAllTables || (e.validForAdvancedFind && !e.isIntersect));
@@ -598,76 +596,20 @@ export function App() {
                             </Option>
                         ))}
                     </Dropdown>
+                    <Tooltip content={currentView?.kind === "personal" ? `Save changes to "${currentView.name}" or save as a new personal view` : "Save as a personal view"} relationship="description">
+                        <Button size="small" appearance="subtle" icon={<SaveRegular />} disabled={!details.data} onClick={() => setSaveOpen(true)}>
+                            Save view
+                        </Button>
+                    </Tooltip>
                     <Toolbar size="small">
+                        <ToolbarButton icon={<AddRegular />} disabled={!query.entity} onClick={() => selectEntity(query.entity)}>
+                            New
+                        </ToolbarButton>
                         <Tooltip content="Run query (Ctrl+Enter)" relationship="label">
                             <ToolbarButton appearance="primary" icon={running ? <Spinner size="extra-tiny" /> : <PlayRegular />} disabled={!query.entity || running} onClick={() => run(1)}>
                                 Results
                             </ToolbarButton>
                         </Tooltip>
-                        <Tooltip content={`Only return the first X rows (max ${MAX_TOP.toLocaleString()}). Leave empty for all rows, paged.`} relationship="description">
-                            <Input
-                                className={s.top}
-                                size="small"
-                                type="number"
-                                min={1}
-                                max={MAX_TOP}
-                                contentBefore={<Caption1>Top</Caption1>}
-                                placeholder="All"
-                                disabled={!query.entity}
-                                value={query.top ? String(query.top) : ""}
-                                onChange={(_, d) => {
-                                    const n = Math.floor(Number(d.value));
-                                    setQuery((q) => ({ ...q, top: d.value.trim() && n > 0 ? Math.min(n, MAX_TOP) : undefined }));
-                                }}
-                                aria-label="Top rows"
-                            />
-                        </Tooltip>
-                        <SortBy
-                            query={query}
-                            details={details.data}
-                            linkDetails={allDetails}
-                            onChange={(sorts) => {
-                                const q = { ...query, sorts };
-                                setQuery(q);
-                                if (results && !results.raw) run(1, q);
-                            }}
-                        />
-                        <ToolbarButton icon={<AddRegular />} disabled={!query.entity} onClick={() => selectEntity(query.entity)}>
-                            New
-                        </ToolbarButton>
-                        <ToolbarButton icon={<SaveRegular />} disabled={!details.data} onClick={() => setSaveOpen(true)}>
-                            Save view
-                        </ToolbarButton>
-                        <ToolbarDivider />
-                        <Menu>
-                            <MenuTrigger disableButtonEnhancement>
-                                <ToolbarButton icon={<SettingsRegular />} aria-label="Options" />
-                            </MenuTrigger>
-                            <MenuPopover>
-                                <MenuList
-                                    checkedValues={{ opts: [...(showAllTables ? ["tables"] : []), ...(showAllColumns ? ["columns"] : [])] }}
-                                    onCheckedValueChange={(_, d) => {
-                                        const t = d.checkedItems.includes("tables");
-                                        const c = d.checkedItems.includes("columns");
-                                        setShowAllTables(t);
-                                        setShowAllColumns(c);
-                                        setSetting("showAllTables", t);
-                                        setSetting("showAllColumns", c);
-                                    }}
-                                >
-                                    <MenuItemCheckbox name="opts" value="tables">
-                                        Show tables hidden from Advanced Find
-                                    </MenuItemCheckbox>
-                                    <MenuItemCheckbox name="opts" value="columns">
-                                        Show columns hidden from Advanced Find
-                                    </MenuItemCheckbox>
-                                    <MenuDivider />
-                                    <MenuItem icon={<ArrowClockwiseRegular />} onClick={() => { clearMetadataCache(); setReloadKey((k) => k + 1); }}>
-                                        Reload metadata
-                                    </MenuItem>
-                                </MenuList>
-                            </MenuPopover>
-                        </Menu>
                     </Toolbar>
                     <span className={s.spacer} />
                     {connection && (
@@ -678,6 +620,35 @@ export function App() {
                             </Badge>
                         </Tooltip>
                     )}
+                    <Menu>
+                        <MenuTrigger disableButtonEnhancement>
+                            <Button size="small" appearance="subtle" icon={<SettingsRegular />} aria-label="Options" />
+                        </MenuTrigger>
+                        <MenuPopover>
+                            <MenuList
+                                checkedValues={{ opts: [...(showAllTables ? ["tables"] : []), ...(showAllColumns ? ["columns"] : [])] }}
+                                onCheckedValueChange={(_, d) => {
+                                    const t = d.checkedItems.includes("tables");
+                                    const c = d.checkedItems.includes("columns");
+                                    setShowAllTables(t);
+                                    setShowAllColumns(c);
+                                    setSetting("showAllTables", t);
+                                    setSetting("showAllColumns", c);
+                                }}
+                            >
+                                <MenuItemCheckbox name="opts" value="tables">
+                                    Show tables hidden from Advanced Find
+                                </MenuItemCheckbox>
+                                <MenuItemCheckbox name="opts" value="columns">
+                                    Show columns hidden from Advanced Find
+                                </MenuItemCheckbox>
+                                <MenuDivider />
+                                <MenuItem icon={<ArrowClockwiseRegular />} onClick={() => { clearMetadataCache(); setReloadKey((k) => k + 1); }}>
+                                    Reload metadata
+                                </MenuItem>
+                            </MenuList>
+                        </MenuPopover>
+                    </Menu>
                 </div>
 
                 {/* ---------------------------------------------------- body */}
@@ -730,7 +701,42 @@ export function App() {
                                         </MessageBar>
                                     ) : details.data ? (
                                         tab === "filters" ? (
-                                            <FilterEditor group={query.filter} details={details.data} onChange={onFilterChange} />
+                                            <>
+                                                <FilterEditor group={query.filter} details={details.data} onChange={onFilterChange} />
+                                                <Divider className={s.optionsDivider} />
+                                                <div className={s.options}>
+                                                    <Field label="Top" orientation="horizontal" size="small" className={s.option}>
+                                                        <Tooltip content={`Only return the first X rows (max ${MAX_TOP.toLocaleString()}). Leave empty for all rows, paged.`} relationship="description">
+                                                            <Input
+                                                                className={s.top}
+                                                                size="small"
+                                                                type="number"
+                                                                min={1}
+                                                                max={MAX_TOP}
+                                                                placeholder="All rows"
+                                                                value={query.top ? String(query.top) : ""}
+                                                                onChange={(_, d) => {
+                                                                    const n = Math.floor(Number(d.value));
+                                                                    setQuery((q) => ({ ...q, top: d.value.trim() && n > 0 ? Math.min(n, MAX_TOP) : undefined }));
+                                                                }}
+                                                                aria-label="Top rows"
+                                                            />
+                                                        </Tooltip>
+                                                    </Field>
+                                                    <Field label="Sort by" orientation="horizontal" size="small" className={s.option}>
+                                                        <SortBy
+                                                            query={query}
+                                                            details={details.data}
+                                                            linkDetails={allDetails}
+                                                            onChange={(sorts) => {
+                                                                const q = { ...query, sorts };
+                                                                setQuery(q);
+                                                                if (results && !results.raw) run(1, q);
+                                                            }}
+                                                        />
+                                                    </Field>
+                                                </div>
+                                            </>
                                         ) : (
                                             <ColumnsPanel query={query} details={details.data} onChange={setQuery} />
                                         )
@@ -809,13 +815,6 @@ export function App() {
                         {exporting && <ProgressBar thickness="medium" />}
                         {exporting && <Caption1 style={{ padding: "2px 12px" }}>Exporting… {exporting.done.toLocaleString()} rows fetched</Caption1>}
                         {running && <ProgressBar thickness="medium" />}
-
-                        {summary && (
-                            <Caption1 className={s.summary} title={summary}>
-                                <EyeRegular style={{ verticalAlign: "middle", marginRight: 4 }} />
-                                {summary}
-                            </Caption1>
-                        )}
 
                         {runError ? (
                             <div style={{ padding: 12 }}>

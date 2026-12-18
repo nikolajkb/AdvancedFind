@@ -16,7 +16,6 @@ A modern take on the classic Dynamics 365 **Advanced Find**, packaged as a [Powe
   - Formatted values, with clickable record and lookup links that open in the connection's browser profile.
   - Click a header to sort, Shift+click to add a secondary sort.
   - Resizable columns, paging, and a total row count.
-- **Plain-language summary** of the current filter.
 - **FetchXML tab**: a live view of the generated query. Paste or open FetchXML and load it back into the builder; anything it can't represent is listed. You can also *Run as-is* (aggregates etc.).
 - **Saved views**: start from any system or personal view, then save as a new personal view or update an existing one (it appears in model-driven apps).
 - **Export / copy**:
@@ -45,12 +44,12 @@ npm test               # run all tests once
 npm run test:watch     # re-run on change
 npm run test:coverage  # with a coverage report (text + coverage/index.html)
 npm run typecheck      # type-checks src/ and tests/
-npm run check          # typecheck + tests + PPTB validation (what CI runs, plus the build)
+npm run check          # typecheck + tests + PPTB validation
 ```
 
 | Folder | What it covers |
 | --- | --- |
-| `tests/unit/` | Pure logic: FetchXML building and parsing (round trips, escaping, paging vs. top, warnings), the operator catalogue, auto-added condition columns, the plain-language summary, and grid value formatting / CSV and TSV export |
+| `tests/unit/` | Pure logic: FetchXML building and parsing (round trips, escaping, paging vs. top, warnings), the operator catalogue, auto-added condition columns, query model helpers, and grid value formatting / CSV and TSV export |
 | `tests/components/` | Individual UI pieces rendered in jsdom: the searchable picker, value editors per column type, and the columns panel |
 | `tests/integration/` | The whole app against the mock backend: restoring a query, running it with Ctrl+Enter, related columns and formatted values, Top, and sorting by header click |
 | `tests/helpers/` | `render`, `waitFor` and `typeInto` for UI tests, plus small metadata fixtures |
@@ -59,8 +58,6 @@ npm run check          # typecheck + tests + PPTB validation (what CI runs, plus
 Integration tests seed a "last query" through the mock's settings store (`localStorage`), and the app restores it on start. Data comes from `src/mock/mockApi.ts`, so expected counts (such as 137 accounts) follow that file.
 
 When fixing a bug, add a test that fails without the fix: see the `SearchCombo` "clear the text" test for an example.
-
-CI (`.github/workflows/ci.yml`) runs the type-check, the tests with coverage, the build and the package validation on every push to `main` and on pull requests.
 
 ### Load into Power Platform ToolBox
 

@@ -32,22 +32,25 @@ async function startApp() {
     await render(<App />);
 }
 
+/** The restored query is on screen once its first condition shows the "Status" column. */
+const queryLoaded = () => [...document.querySelectorAll("input")].some((i) => i.value === "Status");
 const runQuery = () => act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true })));
 const rows = () => [...document.querySelectorAll("tbody tr")];
 const headers = () => [...document.querySelectorAll("thead th")].map((th) => th.textContent ?? "");
 
 describe("App (mock backend)", () => {
-    it("restores the last query and describes it in plain language", async () => {
+    it("restores the last query into the filter builder", async () => {
         seedLastQuery(accountQuery());
         await startApp();
         await waitFor(() => text().includes("Match ALL of (AND)"));
-        await waitFor(() => text().includes("Account where Status equals Active"));
+        await waitFor(queryLoaded);
+        expect(text()).toContain("Active"); // the choice value of the restored condition
     });
 
     it("runs with Ctrl+Enter and shows formatted, related and lookup values", async () => {
         seedLastQuery(accountQuery());
         await startApp();
-        await waitFor(() => text().includes("Account where Status equals Active"));
+        await waitFor(queryLoaded);
         await runQuery();
         await waitFor(() => rows().length > 0);
 
@@ -65,7 +68,7 @@ describe("App (mock backend)", () => {
     it("caps the result with Top and says how many rows match in total", async () => {
         seedLastQuery({ ...accountQuery(), top: 5 });
         await startApp();
-        await waitFor(() => text().includes("Top 5 Account rows"));
+        await waitFor(() => document.querySelector<HTMLInputElement>("input[aria-label='Top rows']")?.value === "5");
         await runQuery();
         await waitFor(() => rows().length > 0);
         expect(rows()).toHaveLength(5);
@@ -75,7 +78,7 @@ describe("App (mock backend)", () => {
     it("sorts by clicking a column header, and reverses on a second click", async () => {
         seedLastQuery(accountQuery());
         await startApp();
-        await waitFor(() => text().includes("Account where"));
+        await waitFor(queryLoaded);
         await runQuery();
         await waitFor(() => rows().length > 0);
 
